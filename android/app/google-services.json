@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "439899198756",
+    "project_id": "city-wide-abfc3",
+    "storage_bucket": "city-wide-abfc3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:439899198756:android:7e6fb3915a510b5b530fb1",
+        "android_client_info": {
+          "package_name": "com.example.city_wide"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCxfZjKhlAPriIBpEi_GnCNe0mcRm7lIdY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:439899198756:android:c646dc610c2e4dab530fb1",
+        "android_client_info": {
+          "package_name": "com.example.citywide_dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCxfZjKhlAPriIBpEi_GnCNe0mcRm7lIdY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
