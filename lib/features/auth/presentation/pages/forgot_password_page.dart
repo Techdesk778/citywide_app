@@ -1,12 +1,13 @@
+import 'package:citywide_dev/core/utils/responsive.dart';
 import 'package:citywide_dev/features/auth/presentation/widgets/auth_button.dart';
 import 'package:citywide_dev/features/auth/presentation/widgets/custom_text_field.dart';
-import 'package:citywide_dev/features/auth/presentation/widgets/custom_text_button.dart';
-import 'package:citywide_dev/theme/app_colors.dart';
+import 'package:citywide_dev/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../cubits/auth_cubit.dart';
-import '../cubits/auth_state.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+import '../bloc/auth_state.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -32,14 +33,16 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       );
       return;
     }
-    context.read<AuthCubit>().sendPasswordResetEmail(email);
+    context.read<AuthBloc>().add(PasswordResetRequested(email));
   }
 
   @override
   Widget build(BuildContext context) {
+    final res = Responsive.of(context);
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      body: BlocConsumer<AuthCubit, AuthState>(
+      body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthError) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -81,7 +84,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               ),
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 20),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: res.setSpacing(17),
+                    vertical: res.setSpacing(20),
+                  ),
                   child: Column(
                     children: [
                       Align(
@@ -93,51 +99,57 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       ),
                       Expanded(
                         child: Center(
-                          child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Image.asset('lib/assets/images/CWlogowhite 1.png'),
-                                const SizedBox(height: 40),
-                                const Center(
-                                  child: Text(
-                                    'Forgot Password',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 30,
-                                      fontWeight: FontWeight.bold,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: res.maxContentWidth),
+                            child: SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Image.asset('lib/assets/images/CWlogowhite 1.png'),
+                                  SizedBox(height: res.setSpacing(40)),
+                                  Center(
+                                    child: Text(
+                                      'Forgot Password',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: res.setFontSize(30),
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'Enter your email to receive a password reset link.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.white70),
-                                ),
-                                const SizedBox(height: 30),
-                                CustomTextField(
-                                  controller: _emailController,
-                                  text: 'Email',
-                                  icon: Icons.email,
-                                ),
-                                const SizedBox(height: 25),
-                                BlocBuilder<AuthCubit, AuthState>(
-                                  builder: (context, buttonState) {
-                                    if (buttonState is AuthLoading) {
-                                      return const Center(
-                                        child: CircularProgressIndicator(color: Colors.white),
+                                  SizedBox(height: res.setSpacing(10)),
+                                  Text(
+                                    'Enter your email to receive a password reset link.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: res.setFontSize(14),
+                                    ),
+                                  ),
+                                  SizedBox(height: res.setSpacing(30)),
+                                  CustomTextField(
+                                    controller: _emailController,
+                                    text: 'Email',
+                                    icon: Icons.email,
+                                  ),
+                                  SizedBox(height: res.setSpacing(25)),
+                                  BlocBuilder<AuthBloc, AuthState>(
+                                    builder: (context, buttonState) {
+                                      if (buttonState is AuthLoading) {
+                                        return const Center(
+                                          child: CircularProgressIndicator(color: Colors.white),
+                                        );
+                                      }
+                                      return AuthButton(
+                                        label: 'Send Reset Link',
+                                        onTap: _onResetPressed,
                                       );
-                                    }
-                                    return AuthButton(
-                                      label: 'Send Reset Link',
-                                      onTap: _onResetPressed,
-                                    );
-                                  },
-                                ),
-                              ],
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

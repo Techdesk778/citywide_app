@@ -1,62 +1,51 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/material.dart';
 
-import 'config/firebase_options.dart';
-import 'app/routes/app_router.dart';
-import 'features/auth/data/repositories/auth_repository_impl.dart';
-import 'features/auth/presentation/cubits/auth_cubit.dart';
-import 'features/onboarding/cubit/onboarding_cubit.dart';
+import 'core/app/app.dart';
+import 'core/config/firebase_options.dart';
+import 'core/security/security_service.dart';
+import 'init_dependencies.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    WidgetsFlutterBinding.ensureInitialized();
+    
+    // Initialize Dependency Injection
+    await initDependencies();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-
-  final prefs = await SharedPreferences.getInstance();
-  const secureStorage = FlutterSecureStorage();
-
-  // Initialize Repository
-  final authRepository = AuthRepositoryImpl(
-    secureStorage: secureStorage,
-  );
-
-  runApp(MyApp(
-    prefs: prefs,
-    authRepository: authRepository,
-  ));
-}
-
-class MyApp extends StatelessWidget {
-  final SharedPreferences prefs;
-  final AuthRepositoryImpl authRepository;
-
-  const MyApp({
-    super.key,
-    required this.prefs,
-    required this.authRepository,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (context) => AuthCubit(authRepository: authRepository),
+    // Security check: Prevent running on rooted/jailbroken devices
+    final isDeviceSecure = await serviceLocator<SecurityService>().isDeviceSecure();
+    
+    if (!isDeviceSecure) {
+      runApp(const MaterialApp(
+        home: Scaffold(
+          body: Center(child: Text('Security Check Failed: Device not supported.')),
         ),
-        BlocProvider(
-          create: (context) => OnboardingCubit(),
-        ),
-      ],
-      child: MaterialApp.router(
-        debugShowCheckedModeBanner: false,
-        title: 'City Wide',
-        routerConfig: createRouter(prefs),
-      ),
+      ));
+      return;
+    }
+
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
     );
+
+    runApp(const MyApp());
+  } catch (e) {
+    debugPrint('Startup Error: $e');
+    runApp(MaterialApp(
+      home: Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Text(
+              'Startup Error: $e\n\nPlease check the console for more details.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.red, fontSize: 16),
+            ),
+          ),
+        ),
+      ),
+    ));
   }
 }

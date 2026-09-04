@@ -1,22 +1,28 @@
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:citywide_dev/core/network/network_info.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repo/auth_repository.dart';
+import '../datasources/auth_api_data_source.dart';
+import '../datasources/auth_remote_data_source.dart';
 import '../models/user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  final firebase_auth.FirebaseAuth _firebaseAuth;
-  final FlutterSecureStorage _secureStorage;
+  final AuthRemoteDataSource remoteDataSource;
+  final AuthApiDataSource apiDataSource;
+  final NetworkInfo networkInfo;
+  final FlutterSecureStorage secureStorage;
 
   // Key for secure storage
   static const String _userKey = 'secure_user_data';
 
   AuthRepositoryImpl({
-    firebase_auth.FirebaseAuth? firebaseAuth,
-    FlutterSecureStorage? secureStorage,
-  })  : _firebaseAuth = firebaseAuth ?? firebase_auth.FirebaseAuth.instance,
-        _secureStorage = secureStorage ?? const FlutterSecureStorage();
+    required this.remoteDataSource,
+    required this.apiDataSource,
+    required this.networkInfo,
+    required this.secureStorage,
+  });
 
   @override
   Future<UserEntity> login({
@@ -24,23 +30,24 @@ class AuthRepositoryImpl implements AuthRepository {
     required String password,
   }) async {
     try {
-      final credential = await _firebaseAuth.signInWithEmailAndPassword(
+      // COORDINATION POINT:
+      // By default, we use Firebase (remoteDataSource).
+      // If you want to switch to your custom REST API, use apiDataSource.
+      
+      /* 
+      // EXAMPLE: Using Custom REST API instead of Firebase
+      final userModel = await apiDataSource.login(
+        email: email, 
+        password: password,
+      );
+      */
+
+      // Current Implementation (Firebase)
+      final userModel = await remoteDataSource.login(
         email: email,
         password: password,
       );
 
-      final user = credential.user;
-      if (user == null) throw Exception('Login failed.');
-
-      final nameParts = (user.displayName ?? '').split(' ');
-      final userModel = UserModel(
-        id: user.uid,
-        surname: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '',
-        firstName: nameParts.isNotEmpty ? nameParts.first : '',
-        email: user.email ?? '',
-      );
-
-      // Securely persist user data
       await _persistUserLocally(userModel);
       return userModel;
     } on firebase_auth.FirebaseAuthException catch (e) {
@@ -58,21 +65,19 @@ class AuthRepositoryImpl implements AuthRepository {
     required String password,
   }) async {
     try {
-      final credential = await _firebaseAuth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      // COORDINATION POINT:
+      /*
+      // EXAMPLE: Calling custom API after Firebase success
+      final firebaseUser = await remoteDataSource.signUp(...);
+      await apiDataSource.signUp(surname: surname, ...);
+      return firebaseUser;
+      */
 
-      final user = credential.user;
-      if (user == null) throw Exception('Registration failed.');
-
-      await user.updateDisplayName('$firstName $surname');
-
-      final userModel = UserModel(
-        id: user.uid,
+      final userModel = await remoteDataSource.signUp(
         surname: surname,
         firstName: firstName,
-        email: user.email ?? '',
+        email: email,
+        password: password,
       );
 
       await _persistUserLocally(userModel);
@@ -86,14 +91,16 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
-    await _firebaseAuth.signOut();
-    await _secureStorage.delete(key: _userKey);
+    await remoteDataSource.logout();
+    await secureStorage.delete(key: _userKey);
   }
 
   @override
   Future<void> sendPasswordResetEmail(String email) async {
+    // This is usually a Firebase-only task
+    final firebaseAuth = firebase_auth.FirebaseAuth.instance;
     try {
-      await _firebaseAuth.sendPasswordResetEmail(email: email);
+      await firebaseAuth.sendPasswordResetEmail(email: email);
     } on firebase_auth.FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
@@ -102,46 +109,38 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Stream<UserEntity?> get authStateChanges {
-    return _firebaseAuth.authStateChanges().map((user) {
-      if (user == null) return null;
-
-      final nameParts = (user.displayName ?? '').split(' ');
-      return UserModel(
-        id: user.uid,
-        surname: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '',
-        firstName: nameParts.isNotEmpty ? nameParts.first : '',
-        email: user.email ?? '',
-      );
-    });
-  }
+  Stream<UserEntity?> get authStateChanges => remoteDataSource.authStateChanges;
 
   @override
   Future<UserEntity?> getCurrentUser() async {
-    // 1. Check secure storage first for high-security fintech flow
-    final savedUser = await _secureStorage.read(key: _userKey);
+    // 1. Check secure storage first
+    final savedUser = await secureStorage.read(key: _userKey);
     if (savedUser != null) {
       try {
         return UserModel.fromJson(jsonDecode(savedUser));
       } catch (_) {
-        await _secureStorage.delete(key: _userKey);
+        await secureStorage.delete(key: _userKey);
       }
     }
 
-    // 2. Fallback to Firebase session
-    final user = _firebaseAuth.currentUser;
-    if (user == null) return null;
+    // 2. Fallback to Remote
+    return await remoteDataSource.getCurrentUser();
+  }
 
-    final nameParts = (user.displayName ?? '').split(' ');
-    final userModel = UserModel(
-      id: user.uid,
-      surname: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '',
-      firstName: nameParts.isNotEmpty ? nameParts.first : '',
-      email: user.email ?? '',
-    );
-
-    await _persistUserLocally(userModel);
-    return userModel;
+  @override
+  Future<UserEntity> updateProfile({String? displayName, String? photoUrl}) async {
+    try {
+      final userModel = await remoteDataSource.updateProfile(
+        displayName: displayName,
+        photoUrl: photoUrl,
+      );
+      await _persistUserLocally(userModel);
+      return userModel;
+    } on firebase_auth.FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    } catch (e) {
+      throw Exception('An unexpected error occurred while updating profile.');
+    }
   }
 
   Exception _handleAuthException(firebase_auth.FirebaseAuthException e) {
@@ -166,7 +165,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   Future<void> _persistUserLocally(UserModel user) async {
-    await _secureStorage.write(
+    await secureStorage.write(
       key: _userKey,
       value: jsonEncode(user.toJson()),
     );

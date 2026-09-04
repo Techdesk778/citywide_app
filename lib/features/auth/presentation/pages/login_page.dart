@@ -1,12 +1,14 @@
+import 'package:citywide_dev/core/theme/app_colors.dart';
+import 'package:citywide_dev/core/utils/responsive.dart';
 import 'package:citywide_dev/features/auth/presentation/widgets/auth_button.dart';
-import 'package:citywide_dev/features/auth/presentation/widgets/custom_text_field.dart';
 import 'package:citywide_dev/features/auth/presentation/widgets/custom_text_button.dart';
-import 'package:citywide_dev/theme/app_colors.dart';
+import 'package:citywide_dev/features/auth/presentation/widgets/custom_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../cubits/auth_cubit.dart';
-import '../cubits/auth_state.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+import '../bloc/auth_state.dart';
 
 class LoginPage extends StatefulWidget {
   final VoidCallback togglePages;
@@ -41,22 +43,24 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    context.read<AuthCubit>().login(email, password);
+    context.read<AuthBloc>().add(LoginRequested(
+      email: email,
+      password: password,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
+    final res = Responsive.of(context);
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      body: BlocConsumer<AuthCubit, AuthState>(
+      body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(state.message)),
             );
-          }
-          if (state is Authenticated) {
-            context.go('/home');
           }
         },
         builder: (context, state) {
@@ -87,101 +91,111 @@ class _LoginPageState extends State<LoginPage> {
               ),
               SafeArea(
                 child: Center(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 20),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Image.asset('lib/assets/images/CWlogowhite 1.png'),
-                          const SizedBox(height: 40),
-                          const Center(
-                            child: Text(
-                              'Log In',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 35,
-                                fontWeight: FontWeight.bold,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: res.maxContentWidth),
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: res.setSpacing(17),
+                          vertical: res.setSpacing(20),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Image.asset('lib/assets/images/CWlogowhite 1.png'),
+                            SizedBox(height: res.setSpacing(40)),
+                            Center(
+                              child: Text(
+                                'Log In',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: res.setFontSize(35),
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 20),
+                            SizedBox(height: res.setSpacing(20)),
 
-                          CustomTextField(
-                            controller: _emailController,
-                            text: 'Email',
-                            icon: Icons.person,
-                          ),
-                          const SizedBox(height: 10),
-
-                          CustomTextField(
-                            controller: _passwordController,
-                            text: 'Password',
-                            icon: Icons.lock_clock_outlined,
-                            obscureText: true,
-                          ),
-                          const SizedBox(height: 10),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: CustomTextButton(
-                              text: 'Forgot Password?',
-                              fontSize: 14,
-                              textColor: AppColors.champagneGold,
-                              onTap: () => context.push('/forgot-password'),
+                            CustomTextField(
+                              controller: _emailController,
+                              text: 'Email',
+                              icon: Icons.person,
                             ),
-                          ),
-                          const SizedBox(height: 15),
+                            SizedBox(height: res.setSpacing(10)),
 
-                          BlocBuilder<AuthCubit, AuthState>(
-                            builder: (context, buttonState) {
-                              if (buttonState is AuthLoading) {
-                                return const Center(
-                                  child: CircularProgressIndicator(color: Colors.white),
+                            CustomTextField(
+                              controller: _passwordController,
+                              text: 'Password',
+                              icon: Icons.lock_clock_outlined,
+                              obscureText: true,
+                            ),
+                            SizedBox(height: res.setSpacing(10)),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: CustomTextButton(
+                                text: 'Forgot Password?',
+                                fontSize: res.setFontSize(14),
+                                textColor: AppColors.champagneGold,
+                                onTap: () => context.push('/forgot-password'),
+                              ),
+                            ),
+                            SizedBox(height: res.setSpacing(15)),
+
+                            BlocBuilder<AuthBloc, AuthState>(
+                              builder: (context, buttonState) {
+                                if (buttonState is AuthLoading) {
+                                  return const Center(
+                                    child: CircularProgressIndicator(color: Colors.white),
+                                  );
+                                }
+                                return AuthButton(
+                                  label: 'Login',
+                                  onTap: _onLoginPressed,
                                 );
-                              }
-                              return AuthButton(
-                                label: 'Login',
-                                onTap: _onLoginPressed,
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 10),
-
-                          Text(
-                            'Or',
-                            style: TextStyle(
-                              color: AppColors.champagneGold,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
-
-                          BlocListener<AuthCubit, AuthState>(
-                            listener: (context, state) {
-                              if (state is Unauthenticated) {
-                                ScaffoldMessenger.of(context).clearSnackBars();
-                              }
-                            },
-                            child: CustomTextButton(
-                              text: 'Create Account',
-                              fontSize: 20,
-                              textColor: Colors.white,
-                              onTap: () {
-                                ScaffoldMessenger.of(context).clearSnackBars();
-                                widget.togglePages();
                               },
                             ),
-                          ),
-                          const SizedBox(height: 30),
+                            SizedBox(height: res.setSpacing(10)),
 
-                          const Text(
-                            'Citywide 2026',
-                            style: TextStyle(color: Colors.white54),
-                          ),
-                        ],
+                            Text(
+                              'Or',
+                              style: TextStyle(
+                                color: AppColors.champagneGold,
+                                fontWeight: FontWeight.bold,
+                                fontSize: res.setFontSize(16),
+                              ),
+                            ),
+                            SizedBox(height: res.setSpacing(20)),
+
+
+                            BlocListener<AuthBloc, AuthState>(
+                              listener: (context, state) {
+                                if (state is Unauthenticated) {
+                                  ScaffoldMessenger.of(context).clearSnackBars();
+                                }
+                              },
+                              child: CustomTextButton(
+                                text: 'Create Account',
+                                fontSize: res.setFontSize(20),
+                                textColor: Colors.white,
+                                onTap: () {
+                                  ScaffoldMessenger.of(context).clearSnackBars();
+                                  widget.togglePages();
+                                },
+                              ),
+                            ),
+                            SizedBox(height: res.setSpacing(30)),
+
+                            Text(
+                              'Citywide 2026',
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: res.setFontSize(14),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -16,6 +16,8 @@ abstract class AuthRemoteDataSource {
 
   Future<void> logout();
   Future<UserModel?> getCurrentUser();
+  Stream<UserModel?> get authStateChanges;
+  Future<UserModel> updateProfile({String? displayName, String? photoUrl});
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -30,10 +32,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String email,
     required String password,
   }) async {
-    // REST API / Dio Integration Point:
-    // final response = await dio.post('/auth/login', data: {'email': email, 'password': password});
-    // return UserModel.fromJson(response.data);
-
     final credential = await _firebaseAuth.signInWithEmailAndPassword(
       email: email,
       password: password,
@@ -42,16 +40,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final user = credential.user;
     if (user == null) throw Exception('User not found.');
 
-    final nameParts = (user.displayName ?? '').split(' ');
-    final firstName = nameParts.isNotEmpty ? nameParts.first : '';
-    final surname = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
-
-    return UserModel(
-      id: user.uid,
-      surname: surname,
-      firstName: firstName,
-      email: user.email ?? '',
-    );
+    return _mapFirebaseUser(user);
   }
 
   @override
@@ -61,10 +50,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String email,
     required String password,
   }) async {
-    // REST API / Dio Integration Point:
-    // final response = await dio.post('/auth/signup', data: {'surname': surname, ...});
-    // return UserModel.fromJson(response.data);
-
     final credential = await _firebaseAuth.createUserWithEmailAndPassword(
       email: email,
       password: password,
@@ -75,12 +60,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     await user.updateDisplayName('$firstName $surname');
 
-    return UserModel(
-      id: user.uid,
-      surname: surname,
-      firstName: firstName,
-      email: user.email ?? '',
-    );
+    return _mapFirebaseUser(user);
   }
 
   @override
@@ -92,9 +72,52 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<UserModel?> getCurrentUser() async {
     final user = _firebaseAuth.currentUser;
     if (user == null) return null;
+    return _mapFirebaseUser(user);
+  }
 
-    final nameParts = (user.displayName ?? '').split(' ');
-    final firstName = nameParts.isNotEmpty ? nameParts.first : '';
+  @override
+  Stream<UserModel?> get authStateChanges {
+    return _firebaseAuth.userChanges().map((user) {
+      if (user == null) return null;
+      return _mapFirebaseUser(user);
+    });
+  }
+
+  @override
+  Future<UserModel> updateProfile({String? displayName, String? photoUrl}) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) throw Exception('No authenticated user found.');
+
+    if (displayName != null) {
+      await user.updateDisplayName(displayName);
+    }
+    if (photoUrl != null) {
+      await user.updatePhotoURL(photoUrl);
+    }
+
+    // Refresh the user object to get updated data
+    await user.reload();
+    final updatedUser = _firebaseAuth.currentUser!;
+
+    return _mapFirebaseUser(updatedUser);
+  }
+
+  UserModel _mapFirebaseUser(firebase_auth.User user) {
+    String displayName = user.displayName ?? '';
+
+    // Fallback: If no display name, use the email prefix
+    if (displayName.isEmpty && user.email != null) {
+      displayName = user.email!.split('@').first;
+    }
+
+    // If still empty (rare), default to 'User'
+    if (displayName.isEmpty) {
+      displayName = 'User';
+    }
+
+    // Improve splitting: Split by spaces, dots, or underscores
+    final nameParts = displayName.split(RegExp(r'[ ._]'));
+    final firstName = nameParts.first;
     final surname = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
 
     return UserModel(
@@ -102,6 +125,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       surname: surname,
       firstName: firstName,
       email: user.email ?? '',
+      profileImage: user.photoURL ?? 'https://i.pravatar.cc/150?u=${user.uid}',
     );
   }
 }

@@ -1,9 +1,10 @@
+import 'package:citywide_dev/core/utils/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import '../../../../theme/app_colors.dart';
-import '../cubits/auth_cubit.dart';
-import '../cubits/auth_state.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+import '../bloc/auth_state.dart';
 import '../widgets/auth_button.dart';
 import '../widgets/custom_text_button.dart';
 import '../widgets/custom_text_field.dart';
@@ -49,30 +50,26 @@ class _SignUpPageState extends State<SignUpPage> {
       return;
     }
 
-    context.read<AuthCubit>().signUp(
+    context.read<AuthBloc>().add(SignUpRequested(
       surname: surname,
       firstName: firstName,
       email: email,
       password: password,
-    );
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
+    final res = Responsive.of(context);
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      body: BlocConsumer<AuthCubit, AuthState>(
+      body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(state.message)),
             );
-          }
-          if (state is Authenticated) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Welcome, ${state.user.firstName}! Account created.')),
-            );
-            context.go('/home');
           }
         },
         builder: (context, state) {
@@ -103,96 +100,106 @@ class _SignUpPageState extends State<SignUpPage> {
               ),
               SafeArea(
                 child: Center(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 20),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Image.asset('lib/assets/images/CWlogowhite 1.png'),
-                          const SizedBox(height: 30),
-                          const Center(
-                            child: Text(
-                              'Create Account',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 35,
-                                fontWeight: FontWeight.bold,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: res.maxContentWidth),
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: res.setSpacing(17),
+                          vertical: res.setSpacing(20),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Image.asset('lib/assets/images/CWlogowhite 1.png'),
+                            SizedBox(height: res.setSpacing(30)),
+                            Center(
+                              child: Text(
+                                'Create Account',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: res.setFontSize(35),
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 15),
-                          CustomTextField(
-                            controller: _surnameController,
-                            text: 'Surname',
-                            icon: Icons.person,
-                          ),
-                          const SizedBox(height: 10),
-                          CustomTextField(
-                            controller: _firstNameController,
-                            text: 'First Name',
-                            icon: Icons.person,
-                          ),
-                          const SizedBox(height: 10),
-                          CustomTextField(
-                            controller: _otherNamesController,
-                            text: 'Other Names',
-                            icon: Icons.person,
-                          ),
-                          const SizedBox(height: 10),
-                          CustomTextField(
-                            controller: _emailController,
-                            text: 'Email',
-                            icon: Icons.email,
-                          ),
-                          const SizedBox(height: 10),
-                          CustomTextField(
-                            controller: _passwordController,
-                            text: 'Password',
-                            icon: Icons.lock_clock_outlined,
-                            obscureText: true,
-                          ),
-                          const SizedBox(height: 15),
-
-                          BlocBuilder<AuthCubit, AuthState>(
-                            builder: (context, buttonState) {
-                              if (buttonState is AuthLoading) {
-                                return const Center(
-                                  child: CircularProgressIndicator(color: Colors.white),
-                                );
-                              }
-                              return AuthButton(
-                                label: 'Create Account',
-                                onTap: _onSignUpPressed,
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 10),
-                          Text(
-                            'Or',
-                            style: TextStyle(
-                              color: AppColors.champagneGold,
-                              fontWeight: FontWeight.bold,
+                            SizedBox(height: res.setSpacing(15)),
+                            CustomTextField(
+                              controller: _surnameController,
+                              text: 'Surname',
+                              icon: Icons.person,
                             ),
-                          ),
-                          const SizedBox(height: 15),
+                            SizedBox(height: res.setSpacing(10)),
+                            CustomTextField(
+                              controller: _firstNameController,
+                              text: 'First Name',
+                              icon: Icons.person,
+                            ),
+                            SizedBox(height: res.setSpacing(10)),
+                            CustomTextField(
+                              controller: _otherNamesController,
+                              text: 'Other Names',
+                              icon: Icons.person,
+                            ),
+                            SizedBox(height: res.setSpacing(10)),
+                            CustomTextField(
+                              controller: _emailController,
+                              text: 'Email',
+                              icon: Icons.email,
+                            ),
+                            SizedBox(height: res.setSpacing(10)),
+                            CustomTextField(
+                              controller: _passwordController,
+                              text: 'Password',
+                              icon: Icons.lock_clock_outlined,
+                              obscureText: true,
+                            ),
+                            SizedBox(height: res.setSpacing(15)),
 
-                          CustomTextButton(
-                            text: 'Login',
-                            fontSize: 20,
-                            textColor: Colors.white,
-                            onTap: widget.togglePages,
-                          ),
+                            BlocBuilder<AuthBloc, AuthState>(
+                              builder: (context, buttonState) {
+                                if (buttonState is AuthLoading) {
+                                  return const Center(
+                                    child: CircularProgressIndicator(color: Colors.white),
+                                  );
+                                }
+                                return AuthButton(
+                                  label: 'Create Account',
+                                  onTap: _onSignUpPressed,
+                                );
+                              },
+                            ),
 
-                          const SizedBox(height: 30),
-                          const Text(
-                            'Citywide 2026',
-                            style: TextStyle(color: Colors.white54),
-                          ),
-                        ],
+                            SizedBox(height: res.setSpacing(10)),
+                            Text(
+                              'Or',
+                              style: TextStyle(
+                                color: AppColors.champagneGold,
+                                fontWeight: FontWeight.bold,
+                                fontSize: res.setFontSize(16),
+                              ),
+                            ),
+                            SizedBox(height: res.setSpacing(15)),
+
+                            CustomTextButton(
+                              text: 'Login',
+                              fontSize: res.setFontSize(20),
+                              textColor: Colors.white,
+                              onTap: widget.togglePages,
+                            ),
+
+                            SizedBox(height: res.setSpacing(30)),
+                            Text(
+                              'Citywide 2026',
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: res.setFontSize(14),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -17,4 +17,5 @@ abstract class AuthRepository {
   Future<UserEntity?> getCurrentUser();
   Future<void> sendPasswordResetEmail(String email);
   Stream<UserEntity?> get authStateChanges;
+  Future<UserEntity> updateProfile({String? displayName, String? photoUrl});
 }

@@ -1,6 +1,5 @@
 import 'package:citywide_dev/features/onboarding/data/onboarding_model.dart';
 import 'package:citywide_dev/features/onboarding/presentation/widgets/dot_line.dart';
-import 'package:citywide_dev/features/onboarding/presentation/widgets/stacked_card_widget.dart';
 import 'package:flutter/material.dart';
 import '../widgets/onboarding_text.dart';
 
