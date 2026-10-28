@@ -6,8 +6,8 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../widgets/auth_button.dart';
-import '../widgets/custom_text_button.dart';
-import '../widgets/custom_text_field.dart';
+import '../../../../core/widgets/custom_text_button.dart';
+import '../../../../core/widgets/custom_text_field.dart';
 
 class SignUpPage extends StatefulWidget {
   final VoidCallback togglePages;
@@ -23,7 +23,7 @@ class SignUpPage extends StatefulWidget {
 class _SignUpPageState extends State<SignUpPage> {
   final _surnameController = TextEditingController();
   final _firstNameController = TextEditingController();
-  final _otherNamesController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
@@ -31,7 +31,7 @@ class _SignUpPageState extends State<SignUpPage> {
   void dispose() {
     _surnameController.dispose();
     _firstNameController.dispose();
-    _otherNamesController.dispose();
+    _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -40,10 +40,11 @@ class _SignUpPageState extends State<SignUpPage> {
   void _onSignUpPressed() {
     final surname = _surnameController.text.trim();
     final firstName = _firstNameController.text.trim();
+    final phone = _phoneController.text.trim();
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
-    if (email.isEmpty || password.isEmpty || firstName.isEmpty || surname.isEmpty) {
+    if (email.isEmpty || password.isEmpty || firstName.isEmpty || surname.isEmpty || phone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill in all required fields.')),
       );
@@ -55,6 +56,7 @@ class _SignUpPageState extends State<SignUpPage> {
       firstName: firstName,
       email: email,
       password: password,
+      phoneNumber: phone,
     ));
   }
 
@@ -114,13 +116,13 @@ class _SignUpPageState extends State<SignUpPage> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Image.asset('lib/assets/images/CWlogowhite 1.png'),
-                            SizedBox(height: res.setSpacing(30)),
+                            SizedBox(height: res.setSpacing(25)),
                             Center(
                               child: Text(
                                 'Create Account',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: res.setFontSize(35),
+                                  fontSize: res.setFontSize(32),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -139,9 +141,9 @@ class _SignUpPageState extends State<SignUpPage> {
                             ),
                             SizedBox(height: res.setSpacing(10)),
                             CustomTextField(
-                              controller: _otherNamesController,
-                              text: 'Other Names',
-                              icon: Icons.person,
+                              controller: _phoneController,
+                              text: 'Phone Number (e.g. 08101165193)',
+                              icon: Icons.phone_android,
                             ),
                             SizedBox(height: res.setSpacing(10)),
                             CustomTextField(
@@ -190,7 +192,7 @@ class _SignUpPageState extends State<SignUpPage> {
                               onTap: widget.togglePages,
                             ),
 
-                            SizedBox(height: res.setSpacing(30)),
+                            SizedBox(height: res.setSpacing(20)),
                             Text(
                               'Citywide 2026',
                               style: TextStyle(

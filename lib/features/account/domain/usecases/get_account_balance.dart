@@ -1,6 +1,6 @@
 
 import 'package:dartz/dartz.dart';
-import '../../../../core/error/failure.dart';
+import '../../../../core/failures/failure.dart';
 
 import '../entities/account_entity.dart';
 import '../repositories/account_repository.dart';

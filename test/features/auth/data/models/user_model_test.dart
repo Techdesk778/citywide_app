@@ -4,14 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const tUserModel = UserModel(
-    id: '1',
+    userId: '1',
     surname: 'Doe',
     firstName: 'John',
     email: 'john.doe@example.com',
+    phoneNumber: null,
+    profileImage: null,
   );
 
   group('UserModel', () {
-    test('should be a subclass of UserEntity', () {
+    test('should be a subclass of UserEntity entity', () {
       expect(tUserModel, isA<UserEntity>());
     });
 
@@ -21,6 +23,8 @@ void main() {
         'surname': 'Doe',
         'firstName': 'John',
         'email': 'john.doe@example.com',
+        'phoneNumber': null,
+        'profileImage': null,
       };
 
       final result = UserModel.fromJson(jsonMap);
@@ -32,10 +36,11 @@ void main() {
       final result = tUserModel.toJson();
 
       final expectedMap = {
-        'id': '1',
+        'userId': '1',
         'surname': 'Doe',
         'firstName': 'John',
         'email': 'john.doe@example.com',
+        'phoneNumber': null,
         'profileImage': null,
       };
 

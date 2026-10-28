@@ -56,64 +56,55 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> _onLoginRequested(LoginRequested event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
-    try {
-      await loginUseCase(LoginParams(email: event.email, password: event.password));
-    } catch (e) {
-      emit(AuthError(_cleanErrorMessage(e)));
-    }
+    final result = await loginUseCase(LoginParams(email: event.email, password: event.password));
+    result.fold(
+      (failure) => emit(AuthError(failure.message)),
+      (_) => null, // State will be updated by authStateChanges listener
+    );
   }
 
   Future<void> _onSignUpRequested(SignUpRequested event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
-    try {
-      await signUpUseCase(SignUpParams(
-        surname: event.surname,
-        firstName: event.firstName,
-        email: event.email,
-        password: event.password,
-      ));
-    } catch (e) {
-      emit(AuthError(_cleanErrorMessage(e)));
-    }
+    final result = await signUpUseCase(SignUpParams(
+      surname: event.surname,
+      firstName: event.firstName,
+      email: event.email,
+      password: event.password,
+      phoneNumber: event.phoneNumber,
+    ));
+    result.fold(
+      (failure) => emit(AuthError(failure.message)),
+      (_) => null, // State will be updated by authStateChanges listener
+    );
   }
 
   Future<void> _onLogoutRequested(LogoutRequested event, Emitter<AuthState> emit) async {
-    try {
-      await logoutUseCase(NoParams());
-    } catch (e) {
-      emit(AuthError(_cleanErrorMessage(e)));
-    }
+    final result = await logoutUseCase(NoParams());
+    result.fold(
+      (failure) => emit(AuthError(failure.message)),
+      (_) => null, // State will be updated by authStateChanges listener
+    );
   }
 
   Future<void> _onPasswordResetRequested(PasswordResetRequested event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
-    try {
-      await sendPasswordResetEmailUseCase(event.email);
-      emit(AuthPasswordResetSent());
-    } catch (e) {
-      emit(AuthError(_cleanErrorMessage(e)));
-    }
+    final result = await sendPasswordResetEmailUseCase(event.email);
+    result.fold(
+      (failure) => emit(AuthError(failure.message)),
+      (_) => emit(AuthPasswordResetSent()),
+    );
   }
 
   Future<void> _onProfileUpdateRequested(ProfileUpdateRequested event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
-    try {
-      await updateProfileUseCase(UpdateProfileParams(
-        displayName: event.displayName,
-        photoUrl: event.photoUrl,
-      ));
-      // State will be updated by authStateChanges listener
-    } catch (e) {
-      emit(AuthError(_cleanErrorMessage(e)));
-    }
-  }
-
-  String _cleanErrorMessage(Object e) {
-    final str = e.toString();
-    if (str.startsWith('Exception: ')) {
-      return str.replaceFirst('Exception: ', '');
-    }
-    return str;
+    final result = await updateProfileUseCase(UpdateProfileParams(
+      displayName: event.displayName,
+      photoUrl: event.photoUrl,
+    ));
+    result.fold(
+      (failure) => emit(AuthError(failure.message)),
+      (_) => null, // State will be updated by authStateChanges listener
+    );
   }
 
   @override

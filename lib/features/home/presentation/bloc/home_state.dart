@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/home_banner.dart';
 
 abstract class HomeState extends Equatable {
   const HomeState();
@@ -11,7 +12,13 @@ class HomeInitial extends HomeState {}
 
 class HomeLoading extends HomeState {}
 
-class HomeLoaded extends HomeState {}
+class HomeLoaded extends HomeState {
+  final List<HomeBanner> banners;
+  const HomeLoaded({this.banners = const []});
+
+  @override
+  List<Object?> get props => [banners];
+}
 
 class HomeError extends HomeState {
   final String message;

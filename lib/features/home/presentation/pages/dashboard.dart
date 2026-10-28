@@ -1,16 +1,29 @@
 import 'dart:io';
+import 'dart:ui';
 import 'package:citywide_dev/core/theme/app_colors.dart';
+import 'package:citywide_dev/core/utils/responsive.dart';
+import 'package:citywide_dev/core/widgets/custom_bottom_nav.dart';
+import 'package:citywide_dev/core/widgets/custom_text_button.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../account/presentation/bloc/account_bloc.dart';
 import '../../../account/presentation/bloc/account_event.dart';
 import '../../../account/presentation/pages/total_balance.dart';
+import '../../../account/presentation/widgets/fund_account_sheet.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../kyc_verification/domain/entities/kyc_status.dart';
+import '../../../kyc_verification/presentation/bloc/kyc_bloc.dart';
+import '../../../kyc_verification/presentation/bloc/kyc_event.dart';
+import '../../../kyc_verification/presentation/bloc/kyc_state.dart';
+import '../../../notification/presentation/widgets/notification_badge_icon.dart';
+import '../../../credit_history/presentation/pages/dasboard_credit_analysis.dart';
 import '../widgets/dashboard_items.dart';
+import '../widgets/quick_links.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -25,8 +38,8 @@ class _DashboardState extends State<Dashboard> {
   @override
   void initState() {
     super.initState();
-    // Trigger account details fetch when dashboard is initialized
     context.read<AccountBloc>().add(const FetchAccountDetailsEvent());
+    context.read<KYCBloc>().add(FetchKYCStatusEvent());
   }
 
   String _getGreeting() {
@@ -48,36 +61,35 @@ class _DashboardState extends State<Dashboard> {
       final authState = context.read<AuthBloc>().state;
       if (authState is! Authenticated) return;
 
-      final userId = authState.user.id;
+      final userId = authState.user.userId;
       final storageRef = FirebaseStorage.instance
           .ref()
           .child('profile_images')
           .child('$userId.jpg');
 
-      // Upload file to Firebase Storage
       await storageRef.putFile(File(image.path));
       final downloadUrl = await storageRef.getDownloadURL();
 
-      if (mounted) {
-        context.read<AuthBloc>().add(ProfileUpdateRequested(photoUrl: downloadUrl));
-      }
+      if (!mounted) return;
+      context.read<AuthBloc>().add(ProfileUpdateRequested(photoUrl: downloadUrl));
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to upload image: $e')),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to upload image: $e')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final res = Responsive.of(context);
+    
     return Scaffold(
       backgroundColor: AppColors.deepMidnight,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        toolbarHeight: 80,
+        toolbarHeight: res.setHeight(10),
         leading: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
             String? imageUrl;
@@ -90,6 +102,7 @@ class _DashboardState extends State<Dashboard> {
                 onTap: _pickAndUploadImage,
                 child: CircleAvatar(
                   backgroundColor: AppColors.surfaceLight,
+                  radius: res.isMobile ? 20 : 30,
                   backgroundImage: imageUrl != null && imageUrl.startsWith('http')
                       ? NetworkImage(imageUrl)
                       : null,
@@ -115,16 +128,16 @@ class _DashboardState extends State<Dashboard> {
               children: [
                 Text(
                   _getGreeting(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.white54,
-                    fontSize: 14,
+                    fontSize: res.setFontSize(14),
                   ),
                 ),
                 Text(
                   firstName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.white,
-                    fontSize: 18,
+                    fontSize: res.setFontSize(18),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -144,87 +157,266 @@ class _DashboardState extends State<Dashboard> {
                   color: AppColors.surfaceLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
-                    context.read<AuthBloc>().add(LogoutRequested());
+                child: NotificationBadgeIcon(
+                  onTap: () {
+                    context.push('/notifications');
                   },
-                  icon: const Icon(
-                    Icons.notifications_none_outlined,
-                    color: Colors.white,
-                    size: 24,
-                  ),
                 ),
               ),
             ),
           ),
         ],
       ),
+      bottomNavigationBar: CustomBottomNav(
+        initialIndex: 0,
+        onItemSelected: (index) {
+          if (index == 0) context.go('/home');
+          if (index == 1) context.push('/cards');
+          if (index == 2) context.push('/transfers');
+          if (index == 3) context.push('/notifications');
+          if (index == 4) context.push('/profile');
+        },
+      ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  child: TotalBalance(),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: res.maxContentWidth),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: EdgeInsets.all(res.setSpacing(16)),
+                child: Column(
                   children: [
-                    DashboardItems(
-                      icon: Icons.category_sharp,
-                      color: AppColors.accentBlue,
-                      text: 'Fund',
-                      textColor: AppColors.textPrimary,
-                      onTap: () {},
-                      iconColor: AppColors.textPrimary,
+                    const TotalBalance(),
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        DashboardItems(
+                          icon: Icons.category_sharp,
+                          color: AppColors.accentBlue,
+                          text: 'Fund',
+                          textColor: AppColors.textPrimary,
+                          onTap: () {
+                            showFundAccountSheet(context);
+                          },
+                          iconColor: AppColors.textPrimary,
+                        ),
+                        DashboardItems(
+                          icon: Icons.transfer_within_a_station_outlined,
+                          color: Colors.grey.shade300,
+                          text: 'Transfer',
+                          onTap: () {
+                            context.push('/transfers');
+                          },
+                          textColor: Colors.black,
+                          iconColor: Colors.black,
+                        ),
+                        DashboardItems(
+                          icon: Icons.credit_card,
+                          color: AppColors.accentGreen,
+                          text: 'Credit',
+                          onTap: () {
+                            context.push('/cards');
+                          },
+                          textColor: AppColors.textPrimary,
+                          iconColor: AppColors.textPrimary,
+                        ),
+                      ],
                     ),
-                    DashboardItems(
-                      icon: Icons.transfer_within_a_station_outlined,
-                      color: AppColors.textMuted,
-                      text: 'Transfer',
-                      onTap: () {},
-                      textColor: Colors.black,
-                      iconColor: Colors.black,
+                    const SizedBox(height: 24),
+                    BlocBuilder<KYCBloc, KYCState>(
+                      builder: (context, kycState) {
+                        final bool isVerified = (kycState.kycStatus?.isBvnVerified ?? false) ||
+                            (kycState.kycStatus?.tier != null && kycState.kycStatus!.tier != KYCTier.unverified);
+
+                        final String bannerText = isVerified
+                            ? 'Welcome Citywide Banker, have a great experience'
+                            : 'Welcome Citybanker, Click Here to verify account';
+
+                        return InkWell(
+                          onTap: () {
+                            context.push('/kyc');
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            width: double.infinity,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              color: isVerified ? AppColors.accentBlue : AppColors.champagneGold,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Center(
+                              child: Text(
+                                bannerText,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: res.setFontSize(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    DashboardItems(
-                      icon: Icons.credit_card,
-                      color: AppColors.accentGreen,
-                      text: 'Credit',
-                      onTap: () {},
-                      textColor: AppColors.textPrimary,
-                      iconColor: AppColors.textPrimary,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                InkWell(
-                  onTap: () {},
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppColors.champagneGold,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Center(
-                      child: Text(
-                        'Welcome Citybanker, Click Here to Unlock your account\nexperience countless possibilities',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
+                    const SizedBox(height: 32),
+                    InkWell(
+                      onTap: () => context.push('/credit-analytic-page'),
+                      borderRadius: BorderRadius.circular(16),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            ImageFiltered(
+                              imageFilter: ImageFilter.blur(sigmaX: 5.0, sigmaY: 5.0),
+                              child: const DashboardCreditAnalysis(),
+                            ),
+                            Positioned.fill(
+                              child: Container(
+                                color: Colors.black.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: AppColors.accentBlue,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.accentBlue.withValues(alpha: 0.4),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.credit_card, color: AppColors.textPrimary, size: 20),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Click Here to Claim Credit Card',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  SizedBox(width: 6),
+                                  Icon(Icons.arrow_forward_rounded, color: AppColors.textPrimary, size: 16),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 32),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceCard,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.deepMidnight,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Text(
+                                  'Quick Links',
+                                  style: TextStyle(color: AppColors.accentBlue, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              const Spacer(),
+                              CustomTextButton(
+                                text: 'More Links',
+                                onTap: () => context.push('/more'),
+                                textColor: AppColors.accentBlue,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              QuickLinks(
+                                title: 'Airtime',
+                                icon: Icons.phone_android,
+                                onTap: () {},
+                              ),
+                              QuickLinks(
+                                title: 'Data',
+                                icon: Icons.wifi_password_sharp,
+                                onTap: () {},
+                              ),
+                              QuickLinks(
+                                title: 'Bills',
+                                icon: Icons.receipt_long,
+                                onTap: () {},
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              QuickLinks(
+                                title: 'Ajo Pool',
+                                icon: Icons.groups_rounded,
+                                onTap: () => context.push('/ajo'),
+                              ),
+                              QuickLinks(
+                                title: 'Escrow',
+                                icon: Icons.security_rounded,
+                                onTap: () => context.push('/escrow'),
+                              ),
+                              QuickLinks(
+                                title: 'Virtual Cards',
+                                icon: Icons.credit_card_outlined,
+                                onTap: () => context.push('/cards'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ads',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                            fontSize: res.setFontSize(24),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          height: 150,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceCard,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        )
+                      ],
+                    ),
+                    const SizedBox(height: 40),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

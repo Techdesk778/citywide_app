@@ -1,21 +1,24 @@
-import 'package:citywide_dev/features/auth/domain/entities/app_user.dart';
+import 'package:dartz/dartz.dart';
+import '../../../../core/failures/failure.dart';
+import '../entities/app_user.dart';
 
 abstract class AuthRepository {
-  Future<UserEntity> login({
-   required String email,
-   required String password,
-});
+  Future<Either<Failure, UserEntity>> login({
+    required String email,
+    required String password,
+  });
 
-  Future<UserEntity> signUp({
-   required String surname,
-   required String firstName,
-   required String email,
-   required String password,
-});
+  Future<Either<Failure, UserEntity>> signUp({
+    required String surname,
+    required String firstName,
+    required String email,
+    required String password,
+    String? phoneNumber,
+  });
 
-  Future<void> logout();
-  Future<UserEntity?> getCurrentUser();
-  Future<void> sendPasswordResetEmail(String email);
+  Future<Either<Failure, void>> logout();
+  Future<Either<Failure, UserEntity?>> getCurrentUser();
+  Future<Either<Failure, void>> sendPasswordResetEmail(String email);
   Stream<UserEntity?> get authStateChanges;
-  Future<UserEntity> updateProfile({String? displayName, String? photoUrl});
+  Future<Either<Failure, UserEntity>> updateProfile({String? displayName, String? photoUrl});
 }

@@ -1,22 +1,31 @@
+import 'package:citywide_dev/core/security/integrity/ssl_pinning_client.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 class DioClient {
   final Dio _dio;
 
   DioClient(this._dio) {
+    const baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api.citywide.com');
+
     _dio
-      ..options.baseUrl = 'https://api.example.com' // TODO: Replace with your actual base URL
+      ..options.baseUrl = baseUrl
       ..options.connectTimeout = const Duration(seconds: 30)
       ..options.receiveTimeout = const Duration(seconds: 30)
-      ..options.responseType = ResponseType.json
-      ..interceptors.add(LogInterceptor(
+      ..options.responseType = ResponseType.json;
+
+    _dio.interceptors.add(SslPinningClient());
+
+    if (kDebugMode) {
+      _dio.interceptors.add(LogInterceptor(
         request: true,
         requestHeader: true,
-        requestBody: true,
-        responseHeader: true,
-        responseBody: true,
+        requestBody: false,
+        responseHeader: false,
+        responseBody: false,
         error: true,
       ));
+    }
   }
 
   Future<Response> get(
@@ -42,7 +51,7 @@ class DioClient {
 
   Future<Response> post(
     String url, {
-    data,
+    dynamic data,
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
@@ -64,6 +73,4 @@ class DioClient {
       rethrow;
     }
   }
-
-  // Add put, delete, etc. as needed
 }

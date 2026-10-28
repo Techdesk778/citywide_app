@@ -8,25 +8,29 @@ class SecurityService {
 
   /// Checks if the device is rooted or jailbroken.
   Future<bool> isDeviceSecure() async {
-    // Jailbreak detection is only for mobile platforms (iOS/Android)
-    if (kIsWeb || Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+    // Web is always considered secure for jailbreak checks
+    if (kIsWeb) {
       return true;
     }
-    
+
+    // Non-mobile platforms (Desktop)
+    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+      return true;
+    }
+
     try {
       bool isJailbroken = await FlutterJailbreakDetection.jailbroken;
       bool isDeveloperMode = await FlutterJailbreakDetection.developerMode;
-      
-      // In a strict production environment, we often block developer mode as well.
+
       return !isJailbroken && !isDeveloperMode;
     } catch (e) {
-      // If check fails on non-mobile, we assume secure or ignore
       return true;
     }
   }
 
   /// Checks if the device supports biometrics.
   Future<bool> canUseBiometrics() async {
+    if (kIsWeb) return false;
     final bool canAuthenticateWithBiometrics = await _localAuth.canCheckBiometrics;
     final bool canAuthenticate = canAuthenticateWithBiometrics || await _localAuth.isDeviceSupported();
     return canAuthenticate;
@@ -34,6 +38,7 @@ class SecurityService {
 
   /// Performs biometric authentication.
   Future<bool> authenticateWithBiometrics() async {
+    if (kIsWeb) return false;
     try {
       return await _localAuth.authenticate(
         localizedReason: 'Please authenticate to access City Wide',

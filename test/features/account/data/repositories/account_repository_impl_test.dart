@@ -1,4 +1,4 @@
-import 'package:citywide_dev/core/error/failure.dart';
+import 'package:citywide_dev/core/failures/failure.dart';
 import 'package:citywide_dev/features/account/data/datasources/account_local_data_source.dart';
 import 'package:citywide_dev/features/account/data/datasources/account_remote_data_source.dart';
 import 'package:citywide_dev/features/account/data/models/account_model.dart';

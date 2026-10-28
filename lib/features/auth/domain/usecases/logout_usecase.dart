@@ -1,3 +1,5 @@
+import 'package:dartz/dartz.dart';
+import '../../../../core/failures/failure.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../repo/auth_repository.dart';
 
@@ -7,7 +9,7 @@ class LogoutUseCase implements UseCase<void, NoParams> {
   LogoutUseCase(this.repository);
 
   @override
-  Future<void> call(NoParams params) async {
+  Future<Either<Failure, void>> call(NoParams params) async {
     return await repository.logout();
   }
 }

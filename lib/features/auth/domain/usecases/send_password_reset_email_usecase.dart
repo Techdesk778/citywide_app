@@ -1,3 +1,5 @@
+import 'package:dartz/dartz.dart';
+import '../../../../core/failures/failure.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../repo/auth_repository.dart';
 
@@ -7,7 +9,7 @@ class SendPasswordResetEmailUseCase implements UseCase<void, String> {
   SendPasswordResetEmailUseCase(this.repository);
 
   @override
-  Future<void> call(String email) async {
-    return await repository.sendPasswordResetEmail(email);
+  Future<Either<Failure, void>> call(String params) async {
+    return await repository.sendPasswordResetEmail(params);
   }
 }

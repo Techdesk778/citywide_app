@@ -1,3 +1,5 @@
+import 'package:dartz/dartz.dart';
+import '../../../../core/failures/failure.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../entities/app_user.dart';
 import '../repo/auth_repository.dart';
@@ -8,12 +10,13 @@ class SignUpUseCase implements UseCase<UserEntity, SignUpParams> {
   SignUpUseCase(this.repository);
 
   @override
-  Future<UserEntity> call(SignUpParams params) async {
+  Future<Either<Failure, UserEntity>> call(SignUpParams params) async {
     return await repository.signUp(
       surname: params.surname,
       firstName: params.firstName,
       email: params.email,
       password: params.password,
+      phoneNumber: params.phoneNumber,
     );
   }
 }
@@ -23,11 +26,13 @@ class SignUpParams {
   final String firstName;
   final String email;
   final String password;
+  final String? phoneNumber;
 
-  SignUpParams({
+  const SignUpParams({
     required this.surname,
     required this.firstName,
     required this.email,
     required this.password,
+    this.phoneNumber,
   });
 }

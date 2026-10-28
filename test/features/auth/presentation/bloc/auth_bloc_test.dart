@@ -11,6 +11,7 @@ import 'package:citywide_dev/features/auth/domain/usecases/update_profile_usecas
 import 'package:citywide_dev/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:citywide_dev/features/auth/presentation/bloc/auth_event.dart';
 import 'package:citywide_dev/features/auth/presentation/bloc/auth_state.dart';
+import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -33,8 +34,8 @@ void main() {
   late StreamController<UserEntity?> authStateController;
 
   setUpAll(() {
-    registerFallbackValue(LoginParams(email: '', password: ''));
-    registerFallbackValue(SignUpParams(surname: '', firstName: '', email: '', password: ''));
+    registerFallbackValue(const LoginParams(email: '', password: ''));
+    registerFallbackValue(const SignUpParams(surname: '', firstName: '', email: '', password: ''));
     registerFallbackValue(UpdateProfileParams(displayName: '', photoUrl: ''));
     registerFallbackValue(NoParams());
   });
@@ -76,7 +77,7 @@ void main() {
     blocTest<AuthBloc, AuthState>(
       'should emit [AuthLoading] when login is requested',
       build: () {
-        when(() => mockLoginUseCase(any())).thenAnswer((_) async => const UserEntity(id: '1', surname: '', firstName: '', email: ''));
+        when(() => mockLoginUseCase(any())).thenAnswer((_) async => const Right(UserEntity(userId: '1', surname: '', firstName: '', email: '')));
         return authBloc;
       },
       act: (bloc) => bloc.add(const LoginRequested(email: tEmail, password: tPassword)),

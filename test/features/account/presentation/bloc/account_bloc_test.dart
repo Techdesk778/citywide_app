@@ -1,5 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:citywide_dev/core/error/failure.dart';
+import 'package:citywide_dev/core/failures/failure.dart';
 import 'package:citywide_dev/features/account/domain/entities/account_entity.dart';
 import 'package:citywide_dev/features/account/domain/usecases/get_account_balance.dart';
 import 'package:citywide_dev/features/account/presentation/bloc/account_bloc.dart';

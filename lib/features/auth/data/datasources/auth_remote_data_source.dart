@@ -12,6 +12,7 @@ abstract class AuthRemoteDataSource {
     required String firstName,
     required String email,
     required String password,
+    String? phoneNumber,
   });
 
   Future<void> logout();
@@ -49,6 +50,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String firstName,
     required String email,
     required String password,
+    String? phoneNumber,
   }) async {
     final credential = await _firebaseAuth.createUserWithEmailAndPassword(
       email: email,
@@ -60,7 +62,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     await user.updateDisplayName('$firstName $surname');
 
-    return _mapFirebaseUser(user);
+    return UserModel(
+      userId: user.uid,
+      surname: surname,
+      firstName: firstName,
+      email: email,
+      phoneNumber: phoneNumber ?? '08101165193',
+      profileImage: user.photoURL,
+    );
   }
 
   @override
@@ -95,7 +104,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       await user.updatePhotoURL(photoUrl);
     }
 
-    // Refresh the user object to get updated data
     await user.reload();
     final updatedUser = _firebaseAuth.currentUser!;
 
@@ -105,26 +113,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   UserModel _mapFirebaseUser(firebase_auth.User user) {
     String displayName = user.displayName ?? '';
 
-    // Fallback: If no display name, use the email prefix
     if (displayName.isEmpty && user.email != null) {
       displayName = user.email!.split('@').first;
     }
 
-    // If still empty (rare), default to 'User'
     if (displayName.isEmpty) {
       displayName = 'User';
     }
 
-    // Improve splitting: Split by spaces, dots, or underscores
     final nameParts = displayName.split(RegExp(r'[ ._]'));
     final firstName = nameParts.first;
     final surname = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
 
     return UserModel(
-      id: user.uid,
+      userId: user.uid,
       surname: surname,
       firstName: firstName,
       email: user.email ?? '',
+      phoneNumber: '08101165193',
       profileImage: user.photoURL ?? 'https://i.pravatar.cc/150?u=${user.uid}',
     );
   }

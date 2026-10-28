@@ -15,7 +15,6 @@ class AccountModel extends AccountEntity {
   });
 
   factory AccountModel.fromJson(Map<String, dynamic> json) {
-    // Parse balance safely whether backend sends kobo (int) or Naira (double/num)
     final rawBalance = json['balance_in_kobo'] ?? json['balance'];
     final int kobo;
     if (rawBalance is int) {

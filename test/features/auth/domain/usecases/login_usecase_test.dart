@@ -1,6 +1,7 @@
 import 'package:citywide_dev/features/auth/domain/entities/app_user.dart';
 import 'package:citywide_dev/features/auth/domain/repo/auth_repository.dart';
 import 'package:citywide_dev/features/auth/domain/usecases/login_usecase.dart';
+import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -18,7 +19,7 @@ void main() {
   const tEmail = 'test@example.com';
   const tPassword = 'password123';
   const tUser = UserEntity(
-    id: '1',
+    userId: '1',
     surname: 'Doe',
     firstName: 'John',
     email: tEmail,
@@ -27,13 +28,13 @@ void main() {
   test('should call login on repository with correct parameters', () async {
     // Arrange
     when(() => mockRepository.login(email: any(named: 'email'), password: any(named: 'password')))
-        .thenAnswer((_) async => tUser);
+        .thenAnswer((_) async => const Right(tUser));
 
     // Act
-    final result = await useCase(LoginParams(email: tEmail, password: tPassword));
+    final result = await useCase(const LoginParams(email: tEmail, password: tPassword));
 
     // Assert
-    expect(result, tUser);
+    expect(result, const Right(tUser));
     verify(() => mockRepository.login(email: tEmail, password: tPassword)).called(1);
     verifyNoMoreInteractions(mockRepository);
   });

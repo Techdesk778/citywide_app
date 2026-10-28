@@ -34,16 +34,18 @@ class SignUpRequested extends AuthEvent {
   final String firstName;
   final String email;
   final String password;
+  final String? phoneNumber;
 
   const SignUpRequested({
     required this.surname,
     required this.firstName,
     required this.email,
     required this.password,
+    this.phoneNumber,
   });
 
   @override
-  List<Object?> get props => [surname, firstName, email, password];
+  List<Object?> get props => [surname, firstName, email, password, phoneNumber];
 }
 
 class LogoutRequested extends AuthEvent {}
@@ -65,4 +67,3 @@ class ProfileUpdateRequested extends AuthEvent {
   @override
   List<Object?> get props => [displayName, photoUrl];
 }
-

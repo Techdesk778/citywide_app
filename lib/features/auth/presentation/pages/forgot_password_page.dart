@@ -1,6 +1,6 @@
 import 'package:citywide_dev/core/utils/responsive.dart';
 import 'package:citywide_dev/features/auth/presentation/widgets/auth_button.dart';
-import 'package:citywide_dev/features/auth/presentation/widgets/custom_text_field.dart';
+import 'package:citywide_dev/core/widgets/custom_text_field.dart';
 import 'package:citywide_dev/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

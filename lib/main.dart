@@ -1,37 +1,48 @@
+import 'package:citywide_dev/core/security/security_facade.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'core/app/app.dart';
 import 'core/config/firebase_options.dart';
-import 'core/security/security_service.dart';
 import 'init_dependencies.dart';
 
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
   try {
-    WidgetsFlutterBinding.ensureInitialized();
-    
     // Initialize Dependency Injection
     await initDependencies();
 
-    // Security check: Prevent running on rooted/jailbroken devices
-    final isDeviceSecure = await serviceLocator<SecurityService>().isDeviceSecure();
-    
-    if (!isDeviceSecure) {
-      runApp(const MaterialApp(
-        home: Scaffold(
-          body: Center(child: Text('Security Check Failed: Device not supported.')),
-        ),
-      ));
-      return;
+    if (!kIsWeb) {
+      final isDeviceSecure = await serviceLocator<SecurityFacade>().evaluateStartupSecurity();
+      if (!isDeviceSecure) {
+        runApp(const MaterialApp(
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: Center(
+              child: Text(
+                'Security Check Failed: Device or binary integrity compromised.',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ),
+        ));
+        return;
+      }
     }
 
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (e) {
+      debugPrint('Firebase Initialization Warning: $e');
+    }
 
     runApp(const MyApp());
-  } catch (e) {
-    debugPrint('Startup Error: $e');
+  } catch (e, stack) {
+    debugPrint('Startup Error: $e\n$stack');
     runApp(MaterialApp(
       home: Scaffold(
         backgroundColor: Colors.white,
@@ -39,7 +50,7 @@ void main() async {
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Text(
-              'Startup Error: $e\n\nPlease check the console for more details.',
+              'Startup Error: $e\n\nPlease check console logs for details.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.red, fontSize: 16),
             ),

@@ -31,7 +31,7 @@ class DashboardItems extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(16),
             child: Container(
-              height: 60,
+              height: 50,
               width: 100,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
